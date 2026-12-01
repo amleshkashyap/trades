@@ -6,4 +6,16 @@ import java.util.ArrayList;
 
 public class OrderHashMap {
     private ArrayList<MEOrder> orderHashMap = new ArrayList<>(Constants.ME_MAX_ORDER_IDS);
+
+    public MEOrder get(int idx) {
+        return this.orderHashMap.get(idx);
+    }
+
+    public void set(int idx, MEOrder order) {
+        this.orderHashMap.set(idx, order);
+    }
+
+    public int size() {
+        return this.orderHashMap.size();
+    }
 }

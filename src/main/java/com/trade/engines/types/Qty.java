@@ -8,5 +8,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Qty {
+    public static final Qty Qty_INVALID = new Qty(Long.MAX_VALUE);
+
     private long qty;
 }

@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class OrderId {
-    public static final long OrderId_INVALID = Long.MAX_VALUE;
+    public static final OrderId OrderId_INVALID = new OrderId(Integer.MAX_VALUE);
 
-    private long orderId;
+    private int orderId;
 }

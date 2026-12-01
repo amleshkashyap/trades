@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Price {
-    public static final long Price_INVALID = Long.MAX_VALUE;
+    public static final Price Price_INVALID = new Price(Integer.MAX_VALUE);
 
-    private long price;
+    private int price;
 }

@@ -1,4 +1,4 @@
-package main.java.com.trade.engines;
+package com.trade.engines;
 
 public class Common {
 }

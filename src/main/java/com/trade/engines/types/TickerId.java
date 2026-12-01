@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class TickerId {
-    public static final long TickerId_INVALID = Long.MAX_VALUE;
+    public static final int TickerId_INVALID = Integer.MAX_VALUE;
 
-    private long tickerId;
+    private int tickerId;
 }

@@ -5,11 +5,9 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.util.concurrent.ConcurrentLinkedQueue;
-
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 public class ClientResponseLFQueue {
-    private ConcurrentLinkedQueue<MEClientResponse> clientResponses;
+    private LFQueue<MEClientResponse> clientResponses;
 }

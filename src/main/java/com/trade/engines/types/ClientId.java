@@ -8,6 +8,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ClientId {
-    public static final long ClientId_INVALID = Long.MAX_VALUE;
-    private long clientId;
+    public static final ClientId ClientId_INVALID = new ClientId(Integer.MAX_VALUE);
+    private int clientId;
 }

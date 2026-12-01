@@ -19,4 +19,30 @@ public class MatchingEngine {
     volatile boolean run = false;
     String timeStr;
     // Logger logger;
+
+    public void start() {
+
+    }
+
+    public void stop() {
+
+    }
+
+    public void run() {
+
+    }
+
+    public void processClientRequest(MEClientRequest clientRequest) {
+        // add
+        // cancel
+
+    }
+
+    public void sendClientResponse(MEClientResponse clientResponse) {
+
+    }
+
+    public void sendMarketUpdate(final MEMarketUpdate marketUpdate) {
+
+    }
 }
