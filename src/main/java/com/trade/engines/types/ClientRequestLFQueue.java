@@ -10,4 +10,8 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class ClientRequestLFQueue {
     private LFQueue<MEClientRequest> clientRequests;
+
+    public ClientRequestLFQueue(int numElements) {
+        this.clientRequests = new LFQueue<>(numElements);
+    }
 }

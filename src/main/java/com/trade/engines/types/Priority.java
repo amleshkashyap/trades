@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Priority {
-    public static final long Priority_INVALID = Long.MAX_VALUE;
+    public static final Priority Priority_INVALID = new Priority(Long.MAX_VALUE);
 
     private long priority;
 }

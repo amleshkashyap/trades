@@ -207,9 +207,43 @@ public class MEOrderBook {
             Side side,
             Price price,
             Qty qty,
-            Qty newMarketOrderId
+            OrderId newMarketOrderId
     ) {
-        return 0;
+        Qty leavesQty = qty;
+        if (Objects.equals(side, Side.BUY)) {
+            while(leavesQty.getQty() > 0 && this.asksByPrice != null) {
+                MEOrder askItr = this.asksByPrice.getFirstMeOrder();
+                if (price.getPrice() < askItr.getPrice().getPrice()) {
+                    break;
+                }
+                leavesQty = this.match(
+                        tickerId,
+                        clientId,
+                        side,
+                        clientOrderId,
+                        newMarketOrderId,
+                        askItr,
+                        leavesQty
+                );
+            }
+        } else if (Objects.equals(side, Side.SELL)) {
+            while(leavesQty.getQty() > 0 && this.bidsByPrice != null) {
+                MEOrder bidItr = this.bidsByPrice.getFirstMeOrder();
+                if(price.getPrice() > bidItr.getPrice().getPrice()) {
+                    break;
+                }
+                leavesQty = this.match(
+                        tickerId,
+                        clientId,
+                        side,
+                        clientOrderId,
+                        newMarketOrderId,
+                        bidItr,
+                        leavesQty
+                );
+            }
+        }
+        return leavesQty.getQty();
     }
 
     public Qty match(
@@ -221,10 +255,77 @@ public class MEOrderBook {
             MEOrder meOrders,
             Qty leavesQty
     ) {
-        // call sendClientResponse() twice - one for each of bid and ask clients
-        // call sendMarketUpdate()
-        //   - one for TRADE (some transaction happened)
-        //   - second for MODIFY or CANCEL based on whether some or all quantity was fulfilled
-        return null;
+        MEOrder order = meOrders;
+        Qty orderQty = order.getQty();
+        Qty fillQty = leavesQty;
+        if (leavesQty.getQty() > orderQty.getQty()) {
+            fillQty = orderQty;
+        }
+        leavesQty.setQty(leavesQty.getQty() - fillQty.getQty());
+        orderQty.setQty(orderQty.getQty() - fillQty.getQty());
+
+        this.clientResponse = new MEClientResponse(
+                ClientResponseType.FILLED,
+                clientId,
+                tickerId,
+                clientOrderId,
+                newMarketOrderId,
+                side,
+                meOrders.getPrice(),
+                fillQty,
+                leavesQty
+        );
+        this.matchingEngine.sendClientResponse(this.clientResponse);
+
+        this.clientResponse = new MEClientResponse(
+                ClientResponseType.FILLED,
+                order.getClientId(),
+                tickerId,
+                order.getClientOrderId(),
+                order.getMarketOrderId(),
+                order.getSide(),
+                meOrders.getPrice(),
+                fillQty,
+                order.getQty()
+        );
+        this.matchingEngine.sendClientResponse(this.clientResponse);
+
+        this.marketUpdate = new MEMarketUpdate(
+                MarketUpdateType.TRADE,
+                OrderId.OrderId_INVALID,
+                tickerId,
+                side,
+                meOrders.getPrice(),
+                fillQty,
+                Priority.Priority_INVALID
+        );
+        this.matchingEngine.sendMarketUpdate(this.marketUpdate);
+
+        if(Objects.isNull(orderQty)) {
+            this.marketUpdate = new MEMarketUpdate(
+                    MarketUpdateType.CANCEL,
+                    order.getMarketOrderId(),
+                    tickerId,
+                    order.getSide(),
+                    order.getPrice(),
+                    orderQty,
+                    Priority.Priority_INVALID
+            );
+            this.matchingEngine.sendMarketUpdate(this.marketUpdate);
+            this.removeOrder(order);
+        } else {
+            this.marketUpdate = new MEMarketUpdate(
+                    MarketUpdateType.MODIFY,
+                    order.getMarketOrderId(),
+                    tickerId,
+                    order.getSide(),
+                    order.getPrice(),
+                    order.getQty(),
+                    order.getPriority()
+            );
+            this.matchingEngine.sendMarketUpdate(this.marketUpdate);
+        }
+
+        return leavesQty;
     }
 }

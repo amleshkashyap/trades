@@ -10,4 +10,8 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class MarketUpdateLFQueue {
     private LFQueue<MEMarketUpdate> marketUpdates;
+
+    public MarketUpdateLFQueue(int numElements) {
+        this.marketUpdates = new LFQueue<>(numElements);
+    }
 }

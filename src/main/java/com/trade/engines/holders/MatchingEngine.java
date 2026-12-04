@@ -1,48 +1,98 @@
 package com.trade.engines.holders;
 
-import com.trade.engines.types.ClientRequestLFQueue;
-import com.trade.engines.types.ClientResponseLFQueue;
-import com.trade.engines.types.MarketUpdateLFQueue;
-import com.trade.engines.types.OrderBookHashMap;
+import com.trade.engines.types.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.Objects;
+
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
-public class MatchingEngine {
-    OrderBookHashMap ticketOrderBook;
+public class MatchingEngine implements Runnable {
+    OrderBookHashMap tickerOrderBook = new OrderBookHashMap();
     ClientRequestLFQueue incomingRequests;
     ClientResponseLFQueue outgoingOgwResponses;
     MarketUpdateLFQueue outgoingMDUpdates;
-    volatile boolean run = false;
+    volatile boolean run = true;
     String timeStr;
     // Logger logger;
 
-    public void start() {
+    public MatchingEngine(
+            ClientRequestLFQueue incomingRequests,
+            ClientResponseLFQueue outgoingOgwResponses,
+            MarketUpdateLFQueue outgoingMDUpdates
+    ) {
+        this.incomingRequests = incomingRequests;
+        this.outgoingOgwResponses = outgoingOgwResponses;
+        this.outgoingMDUpdates = outgoingMDUpdates;
+        for (int i = 0; i < this.tickerOrderBook.size(); i++) {
+            this.tickerOrderBook.set(i, new MEOrderBook());
+        }
+    }
 
+    public void start() {
+        run = true;
     }
 
     public void stop() {
-
+        run = false;
     }
 
+    @Override
     public void run() {
-
+        while(this.run) {
+            MEClientRequest clientRequest = this.incomingRequests.getClientRequests().getNextToRead();
+            if (Objects.nonNull(clientRequest)) {
+                this.processClientRequest(clientRequest);
+                this.incomingRequests.getClientRequests().updateReadIndex();
+            }
+            try {
+                Thread.sleep(1000);
+                System.out.println("Slept for 1 second");
+            } catch (InterruptedException ex) {
+                // do nothing
+                System.out.println(ex.toString());;
+            }
+        }
     }
 
     public void processClientRequest(MEClientRequest clientRequest) {
-        // add
-        // cancel
+        MEOrderBook orderBook = this.tickerOrderBook.get(clientRequest.getTickerId().getTickerId());
+        switch(clientRequest.getCType()) {
+            case NEW:
+                orderBook.add(
+                        clientRequest.getClientId(),
+                        clientRequest.getOrderId(),
+                        clientRequest.getTickerId(),
+                        clientRequest.getSide(),
+                        clientRequest.getPrice(),
+                        clientRequest.getQty()
+                );
+                break;
 
+            case CANCEL:
+                orderBook.cancel(
+                        clientRequest.getClientId(),
+                        clientRequest.getOrderId(),
+                        clientRequest.getTickerId()
+                );
+                break;
+
+            default: {
+                throw new RuntimeException("Received Invalid Client Request Type");
+            }
+        }
     }
 
     public void sendClientResponse(MEClientResponse clientResponse) {
-
+        this.outgoingOgwResponses.getClientResponses().setNextWriteIndex(clientResponse);
+        this.outgoingOgwResponses.getClientResponses().updateWriteIndex();
     }
 
     public void sendMarketUpdate(final MEMarketUpdate marketUpdate) {
-
+        this.outgoingMDUpdates.getMarketUpdates().setNextWriteIndex(marketUpdate);
+        this.outgoingMDUpdates.getMarketUpdates().updateWriteIndex();
     }
 }
