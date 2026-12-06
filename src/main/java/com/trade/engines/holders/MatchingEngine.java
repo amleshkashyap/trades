@@ -27,8 +27,8 @@ public class MatchingEngine implements Runnable {
         this.incomingRequests = incomingRequests;
         this.outgoingOgwResponses = outgoingOgwResponses;
         this.outgoingMDUpdates = outgoingMDUpdates;
-        for (int i = 0; i < this.tickerOrderBook.size(); i++) {
-            this.tickerOrderBook.set(i, new MEOrderBook());
+        for (int i = 0; i < Constants.ME_MAX_TICKERS; i++) {
+            this.tickerOrderBook.add(new MEOrderBook(this));
         }
     }
 
@@ -50,7 +50,7 @@ public class MatchingEngine implements Runnable {
             }
             try {
                 Thread.sleep(1000);
-                System.out.println("Slept for 1 second");
+                System.out.println("Slept for 1 second In Matching Engine!");
             } catch (InterruptedException ex) {
                 // do nothing
                 System.out.println(ex.toString());;
@@ -86,7 +86,7 @@ public class MatchingEngine implements Runnable {
         }
     }
 
-    public void sendClientResponse(MEClientResponse clientResponse) {
+    public void sendClientResponse(final MEClientResponse clientResponse) {
         this.outgoingOgwResponses.getClientResponses().setNextWriteIndex(clientResponse);
         this.outgoingOgwResponses.getClientResponses().updateWriteIndex();
     }

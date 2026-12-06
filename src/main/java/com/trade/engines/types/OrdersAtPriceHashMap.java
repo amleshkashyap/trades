@@ -8,7 +8,7 @@ import java.util.ArrayList;
 
 @Data
 public class OrdersAtPriceHashMap {
-    private ArrayList<MEOrdersAtPrice> ordersAtPrice = new ArrayList<>(Constants.ME_MAX_PRICE_LEVELS);
+    private ArrayList<MEOrdersAtPrice> ordersAtPrice = new ArrayList<>();
 
     public MEOrdersAtPrice get(int idx) {
         return this.ordersAtPrice.get(idx);
@@ -16,6 +16,10 @@ public class OrdersAtPriceHashMap {
 
     public void set(int idx, MEOrdersAtPrice ordersAtPrice) {
         this.ordersAtPrice.set(idx, ordersAtPrice);
+    }
+
+    public void add(MEOrdersAtPrice ordersAtPrice) {
+        this.ordersAtPrice.add(ordersAtPrice);
     }
 
     public int size() {

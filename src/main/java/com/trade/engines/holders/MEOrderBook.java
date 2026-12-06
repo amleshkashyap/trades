@@ -9,15 +9,14 @@ import java.util.Objects;
 
 @Data
 @AllArgsConstructor
-@NoArgsConstructor
 public class MEOrderBook {
     private TickerId tickerId;
     private MatchingEngine matchingEngine = null;
-    ClientOrderHashMap cidOidToOrder;
+    ClientOrderHashMap cidOidToOrder = new ClientOrderHashMap();
     MEOrdersAtPrice bidsByPrice;
     MEOrdersAtPrice asksByPrice;
 
-    OrdersAtPriceHashMap priceOrdersAtPrice;
+    OrdersAtPriceHashMap priceOrdersAtPrice = new OrdersAtPriceHashMap();
     MEClientResponse clientResponse;
     MEMarketUpdate marketUpdate;
 
@@ -25,6 +24,16 @@ public class MEOrderBook {
 
     // MemPool<MEOrdersAtPrice> orderAtPricePool;
     // MemPool<MEOrder> orderPool;
+
+    public MEOrderBook(MatchingEngine matchingEngine) {
+        for (int i = 0; i < Constants.ME_MAX_PRICE_LEVELS; i++) {
+            this.priceOrdersAtPrice.add(null);
+        }
+        for (int i = 0; i < Constants.ME_MAX_NUM_CLIENTS; i++) {
+            this.cidOidToOrder.add(new OrderHashMap());
+        }
+        this.matchingEngine = matchingEngine;
+    }
 
     public OrderId generateNewMarketOrderId() {
         return new OrderId();
@@ -48,7 +57,7 @@ public class MEOrderBook {
             Qty qty
     ) {
         OrderId newMarketOrderId = this.generateNewMarketOrderId();
-        clientResponse = new MEClientResponse(
+        this.clientResponse = new MEClientResponse(
                 ClientResponseType.ACCEPTED,
                 clientId,
                 tickerId,
@@ -59,6 +68,42 @@ public class MEOrderBook {
                 new Qty(0),
                 qty
         );
+        this.matchingEngine.sendClientResponse((this.clientResponse));
+        Qty leavesQty = new Qty(this.checkForMatch(
+                clientId,
+                clientOrderId,
+                tickerId,
+                side,
+                price,
+                qty,
+                newMarketOrderId
+        ));
+        if (Objects.nonNull(leavesQty)) {
+            Priority priority = this.getNextPriority(price);
+            MEOrder order = new MEOrder(
+                    tickerId,
+                    clientId,
+                    clientOrderId,
+                    newMarketOrderId,
+                    side,
+                    price,
+                    leavesQty,
+                    priority,
+                    null,
+                    null
+            );
+            this.addOrder(order);
+            this.marketUpdate = new MEMarketUpdate(
+                    MarketUpdateType.ADD,
+                    newMarketOrderId,
+                    tickerId,
+                    side,
+                    price,
+                    leavesQty,
+                    priority
+            );
+            this.matchingEngine.sendMarketUpdate(this.marketUpdate);
+        }
     }
 
     public Priority getNextPriority(Price price) {
@@ -85,6 +130,7 @@ public class MEOrderBook {
                     null,
                     null
             );
+            this.addOrdersAtPrice(newOrdersAtPrice);
         } else {
             MEOrder firstOrder = ordersAtPrice.getFirstMeOrder();
             firstOrder.getPrevOrder().setNextOrder(order);
@@ -92,10 +138,69 @@ public class MEOrderBook {
             order.setNextOrder(firstOrder);
             firstOrder.setPrevOrder(order);
         }
+        this.cidOidToOrder.get(order.getClientId().getClientId()).set(order.getClientOrderId().getOrderId(), order);
     }
 
     public void addOrdersAtPrice(MEOrdersAtPrice newOrdersAtPrice) {
+        this.priceOrdersAtPrice.set(this.priceToIndex(newOrdersAtPrice.getPrice()), newOrdersAtPrice);
+        var bestOrdersByPrice = newOrdersAtPrice.getSide() == Side.BUY ? this.bidsByPrice : this.asksByPrice;
+        if(Objects.isNull(bestOrdersByPrice)) {
+            if (newOrdersAtPrice.getSide() == Side.BUY) {
+                this.bidsByPrice = newOrdersAtPrice;
+            } else {
+                this.asksByPrice = newOrdersAtPrice;
+            }
+        } else {
+            var target = bestOrdersByPrice;
+            boolean addAfter = ((newOrdersAtPrice.getSide() == Side.SELL &&
+                    newOrdersAtPrice.getPrice().getPrice() > target.getPrice().getPrice()) ||
+                    (newOrdersAtPrice.getSide() == Side.BUY &&
+                            newOrdersAtPrice.getPrice().getPrice() < target.getPrice().getPrice()));
+            if (addAfter) {
+                target = target.getNextEntry();
+                addAfter = ((newOrdersAtPrice.getSide() == Side.SELL &&
+                        newOrdersAtPrice.getPrice().getPrice() > target.getPrice().getPrice()) ||
+                        (newOrdersAtPrice.getSide() == Side.BUY &&
+                                newOrdersAtPrice.getPrice().getPrice() < target.getPrice().getPrice()));
+            }
+            while(addAfter && !Objects.equals(target, bestOrdersByPrice)) {
+                addAfter = ((newOrdersAtPrice.getSide() == Side.SELL &&
+                        newOrdersAtPrice.getPrice().getPrice() > target.getPrice().getPrice()) ||
+                        (newOrdersAtPrice.getSide() == Side.BUY &&
+                                newOrdersAtPrice.getPrice().getPrice() < target.getPrice().getPrice()));
+                if (addAfter) {
+                    target = target.getNextEntry();
+                }
+            }
 
+            if (addAfter) {
+                if (Objects.equals(target, bestOrdersByPrice)) {
+                    target = bestOrdersByPrice.getPrevEntry();
+                }
+                newOrdersAtPrice.setPrevEntry(target);
+                target.getNextEntry().setPrevEntry(newOrdersAtPrice);
+                newOrdersAtPrice.setNextEntry(target.getNextEntry());
+                target.setNextEntry(newOrdersAtPrice);
+            } else {
+                newOrdersAtPrice.setPrevEntry(target.getPrevEntry());
+                newOrdersAtPrice.setNextEntry(target);
+                target.getPrevEntry().setNextEntry(newOrdersAtPrice);
+                target.setPrevEntry(newOrdersAtPrice);
+                if ((newOrdersAtPrice.getSide() == Side.BUY &&
+                        newOrdersAtPrice.getPrice().getPrice() > bestOrdersByPrice.getPrice().getPrice()) ||
+                        newOrdersAtPrice.getSide() == Side.SELL &&
+                                newOrdersAtPrice.getPrice().getPrice() < bestOrdersByPrice.getPrice().getPrice()) {
+                    if (target.getNextEntry() == bestOrdersByPrice) {
+                        target.setNextEntry(newOrdersAtPrice);
+                    }
+                    if (newOrdersAtPrice.getSide() == Side.BUY) {
+                        this.bidsByPrice = newOrdersAtPrice;
+                    } else {
+                        this.asksByPrice = newOrdersAtPrice;
+                    }
+                }
+            }
+        }
     }
 
     public void cancel(
