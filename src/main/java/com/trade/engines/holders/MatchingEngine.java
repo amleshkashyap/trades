@@ -11,13 +11,14 @@ import java.util.Objects;
 @AllArgsConstructor
 @NoArgsConstructor
 public class MatchingEngine implements Runnable {
-    OrderBookHashMap tickerOrderBook = new OrderBookHashMap();
-    ClientRequestLFQueue incomingRequests;
-    ClientResponseLFQueue outgoingOgwResponses;
-    MarketUpdateLFQueue outgoingMDUpdates;
-    volatile boolean run = true;
-    String timeStr;
-    // Logger logger;
+    private OrderBookHashMap tickerOrderBook = new OrderBookHashMap();
+    private ClientRequestLFQueue incomingRequests;
+    private ClientResponseLFQueue outgoingOgwResponses;
+    private MarketUpdateLFQueue outgoingMDUpdates;
+    private String timeStr;
+    // private Logger logger;
+    private volatile boolean run = true;
+
 
     public MatchingEngine(
             ClientRequestLFQueue incomingRequests,
@@ -28,7 +29,7 @@ public class MatchingEngine implements Runnable {
         this.outgoingOgwResponses = outgoingOgwResponses;
         this.outgoingMDUpdates = outgoingMDUpdates;
         for (int i = 0; i < Constants.ME_MAX_TICKERS; i++) {
-            this.tickerOrderBook.add(new MEOrderBook(this));
+            this.tickerOrderBook.set(i, new MEOrderBook(this));
         }
     }
 

@@ -2,26 +2,22 @@ package com.trade.engines.types;
 
 import com.trade.engines.holders.MEOrder;
 
-import java.util.ArrayList;
-
 public class OrderHashMap {
-    private ArrayList<MEOrder> orderHashMap = new ArrayList<>();
+    private MEOrder[] orderHashMap;
 
     public OrderHashMap() {
-        for (int i = 0; i < Constants.ME_MAX_ORDER_IDS; i++) {
-            this.orderHashMap.add(null);
-        }
+        this.orderHashMap = new MEOrder[Constants.ME_MAX_ORDER_IDS];
     }
 
     public MEOrder get(int idx) {
-        return this.orderHashMap.get(idx);
+        return this.orderHashMap[idx];
     }
 
     public void set(int idx, MEOrder order) {
-        this.orderHashMap.set(idx, order);
+        this.orderHashMap[idx] = order;
     }
 
     public int size() {
-        return this.orderHashMap.size();
+        return this.orderHashMap.length;
     }
 }

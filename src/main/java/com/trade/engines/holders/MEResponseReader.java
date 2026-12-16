@@ -1,11 +1,16 @@
 package com.trade.engines.holders;
 
 import com.trade.engines.types.ClientResponseLFQueue;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.util.Objects;
 
 public class MEResponseReader implements Runnable {
-    private ClientResponseLFQueue incomingClientResponse;
+    private final ClientResponseLFQueue incomingClientResponse;
+
+    @Setter
+    @Getter
     volatile boolean run = true;
 
     public MEResponseReader(ClientResponseLFQueue clientResponseLFQueue) {
@@ -13,7 +18,7 @@ public class MEResponseReader implements Runnable {
     }
 
     public void processClientResponse(MEClientResponse clientResponse) {
-        System.out.println("Received a CLIENT RESPONSE: \n    " + clientResponse.toString());
+        System.out.println(" * Received a CLIENT RESPONSE: \n    " + clientResponse.toString() + "\n");
     }
 
     @Override

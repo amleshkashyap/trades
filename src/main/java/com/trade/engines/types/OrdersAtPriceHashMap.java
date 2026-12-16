@@ -1,28 +1,25 @@
 package com.trade.engines.types;
 
-import com.trade.engines.holders.MEOrder;
 import com.trade.engines.holders.MEOrdersAtPrice;
 import lombok.Data;
 
-import java.util.ArrayList;
-
 @Data
 public class OrdersAtPriceHashMap {
-    private ArrayList<MEOrdersAtPrice> ordersAtPrice = new ArrayList<>();
+    private MEOrdersAtPrice[] ordersAtPrice;
+
+    public OrdersAtPriceHashMap() {
+        this.ordersAtPrice = new MEOrdersAtPrice[Constants.ME_MAX_PRICE_LEVELS];
+    }
 
     public MEOrdersAtPrice get(int idx) {
-        return this.ordersAtPrice.get(idx);
+        return this.ordersAtPrice[idx];
     }
 
     public void set(int idx, MEOrdersAtPrice ordersAtPrice) {
-        this.ordersAtPrice.set(idx, ordersAtPrice);
-    }
-
-    public void add(MEOrdersAtPrice ordersAtPrice) {
-        this.ordersAtPrice.add(ordersAtPrice);
+        this.ordersAtPrice[idx] = ordersAtPrice;
     }
 
     public int size() {
-        return this.ordersAtPrice.size();
+        return this.ordersAtPrice.length;
     }
 }

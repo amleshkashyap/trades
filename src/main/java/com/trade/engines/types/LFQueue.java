@@ -14,7 +14,7 @@ public class LFQueue<T> {
         this.store = (T[]) new Object[numElements];
         this.nextWriteIndex = new AtomicInteger(0);
         this.nextReadIndex = new AtomicInteger(0);
-        this.numElements = new AtomicInteger(1);
+        this.numElements = new AtomicInteger(0);
     }
 
     public void setElement(int idx, T val) {
@@ -35,7 +35,7 @@ public class LFQueue<T> {
 
     public void updateWriteIndex() {
         this.numElements.incrementAndGet();
-        this.nextWriteIndex.set(this.nextWriteIndex.incrementAndGet() % this.numElements.get());
+        this.nextWriteIndex.set(this.nextWriteIndex.incrementAndGet() % this.size());
     }
 
     public T getNextToRead() {
@@ -46,11 +46,15 @@ public class LFQueue<T> {
     }
 
     public void updateReadIndex() {
-        this.nextReadIndex.set(this.nextReadIndex.incrementAndGet() % this.numElements.get());
+        this.nextReadIndex.set(this.nextReadIndex.incrementAndGet() % this.size());
         this.numElements.decrementAndGet();
     }
 
     public Integer size() {
+        return this.store.length;
+    }
+
+    public Integer elementCount() {
         return this.numElements.get();
     }
 }

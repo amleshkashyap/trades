@@ -62,7 +62,7 @@ public class Engine {
                 {1, 5, 100, 2240000, -1},
                 {1, 6, 100, 2240000, -1},
                 {1, 7, 100, 2239500, -1},
-                {1, 8, 75, 2239500 - 1},
+                {1, 8, 75, 2239500, -1},
                 {1, 9, 100, 2238400, 1},
                 {1, 10, 100, 2238400, 1},
                 {1, 11, 100, 2238600, -1},
@@ -90,9 +90,9 @@ public class Engine {
                     new ClientId(1),
                     new TickerId(1),
                     new OrderId(datum[1]),
-                    datum[3] == 1 ? Side.BUY : Side.SELL,
-                    new Price(datum[2]),
-                    new Qty(datum[1])
+                    datum[4] == 1 ? Side.BUY : Side.SELL,
+                    new Price(datum[3]),
+                    new Qty(datum[2])
             ));
         }
         return requests;

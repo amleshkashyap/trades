@@ -1,19 +1,24 @@
 package com.trade.engines.holders;
 
 import com.trade.engines.types.MarketUpdateLFQueue;
+import lombok.Getter;
+import lombok.Setter;
 
 import java.util.Objects;
 
 public class MarketUpdateReader implements Runnable {
-    MarketUpdateLFQueue incomingMarketUpdates;
-    volatile boolean run = true;
+    private final MarketUpdateLFQueue incomingMarketUpdates;
+
+    @Getter
+    @Setter
+    private volatile boolean run = true;
 
     public MarketUpdateReader(MarketUpdateLFQueue marketUpdateLFQueue) {
         this.incomingMarketUpdates = marketUpdateLFQueue;
     }
 
     public void processMarketUpdate(MEMarketUpdate marketUpdate) {
-        System.out.println("Received a MARKET UPDATE: \n" + marketUpdate.toString());    }
+        System.out.println(" ** Received a MARKET UPDATE: \n    " + marketUpdate.toString() + "\n");    }
 
     @Override
     public void run() {
