@@ -5,17 +5,13 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 public class MEClientResponse {
-    ClientResponseType clientResponseType = ClientResponseType.INVALID;
-    ClientId clientId;
-    TickerId tickerId;
-    OrderId clientOrderId;
-    OrderId marketOrderId;
-    Side side = Side.INVALID;
-    Price price;
-    Qty execQty;
-    Qty leavesQty;
+    Arena arena;
+    MemorySegment segment;
 }

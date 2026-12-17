@@ -6,7 +6,7 @@ public class OrderBookHashMap {
     private MEOrderBook[] orderBookHashMap;
 
     public OrderBookHashMap() {
-        this.orderBookHashMap = new MEOrderBook[Constants.ME_MAX_TICKERS];
+        this.orderBookHashMap = new MEOrderBook[Constants.ME_MAX_TICKERS + 1];
     }
 
     public MEOrderBook get(int idx) {

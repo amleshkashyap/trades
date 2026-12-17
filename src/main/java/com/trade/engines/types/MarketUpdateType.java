@@ -5,5 +5,11 @@ public enum MarketUpdateType {
     ADD,
     MODIFY,
     CANCEL,
-    TRADE
+    TRADE;
+
+    private static final MarketUpdateType[] CACHE = values();
+
+    public static MarketUpdateType fromOrdinal(int ordinal) {
+        return CACHE[ordinal];
+    }
 }

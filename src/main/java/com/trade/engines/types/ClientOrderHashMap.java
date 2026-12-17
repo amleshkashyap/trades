@@ -4,8 +4,8 @@ public class ClientOrderHashMap {
     private OrderHashMap[] clientOrderHashMap;
 
     public ClientOrderHashMap() {
-        this.clientOrderHashMap = new OrderHashMap[Constants.ME_MAX_NUM_CLIENTS];
-        for (int i = 0; i < Constants.ME_MAX_NUM_CLIENTS; i++) {
+        this.clientOrderHashMap = new OrderHashMap[Constants.ME_MAX_NUM_CLIENTS + 1];
+        for (int i = 0; i < Constants.ME_MAX_NUM_CLIENTS + 1; i++) {
             this.set(i, new OrderHashMap());
         }
     }

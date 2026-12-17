@@ -5,5 +5,11 @@ public enum ClientResponseType {
     ACCEPTED,
     CANCELLED,
     FILLED,
-    CANCEL_REJECTED
+    CANCEL_REJECTED;
+
+    private static final ClientResponseType[] CACHE = values();
+
+    public static ClientResponseType fromOrdinal(int ordinal) {
+        return CACHE[ordinal];
+    }
 }

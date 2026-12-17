@@ -6,7 +6,7 @@ public class OrderHashMap {
     private MEOrder[] orderHashMap;
 
     public OrderHashMap() {
-        this.orderHashMap = new MEOrder[Constants.ME_MAX_ORDER_IDS];
+        this.orderHashMap = new MEOrder[Constants.ME_MAX_ORDER_IDS + 1];
     }
 
     public MEOrder get(int idx) {

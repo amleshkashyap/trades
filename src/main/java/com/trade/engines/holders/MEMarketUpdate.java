@@ -5,15 +5,13 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
+
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 public class MEMarketUpdate {
-    MarketUpdateType updateType = MarketUpdateType.INVALID;
-    OrderId orderId;
-    TickerId tickerId;
-    Side side = Side.INVALID;
-    Price price;
-    Qty qty;
-    Priority priority;
+    Arena arena;
+    MemorySegment segment;
 }

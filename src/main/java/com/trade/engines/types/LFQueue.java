@@ -50,6 +50,14 @@ public class LFQueue<T> {
         this.numElements.decrementAndGet();
     }
 
+    public int getNextReadIndex() {
+        return this.nextReadIndex.get();
+    }
+
+    public int getNextWriteIndex() {
+        return this.nextWriteIndex.get();
+    }
+
     public Integer size() {
         return this.store.length;
     }

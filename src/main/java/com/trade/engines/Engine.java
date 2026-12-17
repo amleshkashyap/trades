@@ -1,19 +1,24 @@
 package com.trade.engines;
 
-import com.trade.engines.holders.MEClientRequest;
-import com.trade.engines.holders.MEResponseReader;
-import com.trade.engines.holders.MarketUpdateReader;
-import com.trade.engines.holders.MatchingEngine;
+import com.opencsv.CSVReader;
+import com.trade.engines.flyweights.ClientRequestFlyweight;
+import com.trade.engines.flyweights.ClientResponseFlyweight;
+import com.trade.engines.holders.*;
 import com.trade.engines.types.*;
 
+import java.io.FileReader;
+import java.io.IOException;
+import java.lang.foreign.Arena;
+import java.lang.foreign.MemorySegment;
 import java.util.ArrayList;
+import java.util.Objects;
 
 public class Engine {
 
     public static void main(String[] args) {
-        ClientRequestLFQueue clientRequestLFQueue = new ClientRequestLFQueue(2000);
-        ClientResponseLFQueue clientResponseLFQueue = new ClientResponseLFQueue(2000);
-        MarketUpdateLFQueue marketUpdateLFQueue = new MarketUpdateLFQueue(2000);
+        ClientRequestLFQueue clientRequestLFQueue = new ClientRequestLFQueue(2);
+        ClientResponseLFQueue clientResponseLFQueue = new ClientResponseLFQueue(2);
+        MarketUpdateLFQueue marketUpdateLFQueue = new MarketUpdateLFQueue(2);
 
         MatchingEngine matchingEngine = new MatchingEngine(
                 clientRequestLFQueue,
@@ -28,66 +33,131 @@ public class Engine {
         Thread marketUpdateThread = new Thread(marketUpdateReader);
         Thread responseReaderThread = new Thread(responseReader);
 
-        engineThread.start();
-        marketUpdateThread.start();
-        responseReaderThread.start();
-        System.out.println("Started Matching Engine, Market Update Reader And Response Reader!");
-        ArrayList<MEClientRequest> requests = buildTestData();
-        for (int i = 0; i < requests.size(); i++) {
-            MEClientRequest request = requests.get(i);
-            clientRequestLFQueue.getClientRequests().setNextWriteIndex(request);
-            clientRequestLFQueue.getClientRequests().updateWriteIndex();
-            System.out.println("Sent request with OrderId: " + request.getOrderId() + " to RequestLFQueue!");
-            try {
-                Thread.sleep(1000);
-            } catch (InterruptedException ex) {
-                System.out.println(ex);
-            }
-        }
         try {
-            engineThread.join();
-            marketUpdateThread.join();
-            responseReaderThread.join();
-        } catch (InterruptedException ex) {
-            System.out.println("Caught an exception while waiting for thread to finish: " + ex.toString());
+            engineThread.start();
+            marketUpdateThread.start();
+            responseReaderThread.start();
+            System.out.println("Started Matching Engine, Market Update Reader And Response Reader!");
+            ArrayList<ClientRequest> requests = buildTestData();
+            requests = readFromCsvAndBuildTestData();
+            for (int i = 0; i < requests.size(); i++) {
+                ClientRequest request = requests.get(i);
+                buildAndSendClientRequest(request, clientRequestLFQueue);
+                System.out.println("Sent request with OrderId: " + request.getOrderId() + " to RequestLFQueue!");
+            }
+            try {
+                engineThread.join();
+                marketUpdateThread.join();
+                responseReaderThread.join();
+            } catch (InterruptedException ex) {
+                System.out.println("Caught an exception while waiting for thread to finish: " + ex.toString());
+            }
+        } catch (Exception e) {
+            engineThread.interrupt();
+            marketUpdateThread.interrupt();
+            responseReaderThread.interrupt();
+            System.exit(1);
         }
     }
 
-    public static ArrayList<MEClientRequest> buildTestData() {
+    public static void buildAndSendClientRequest(
+            ClientRequest clientRequest,
+            ClientRequestLFQueue clientRequestLFQueue
+    ) {
+        Arena arena = Arena.ofShared();
+        MemorySegment segment = arena.allocate(ClientResponseFlyweight.byteSize());
+
+        ClientRequestFlyweight response = new ClientRequestFlyweight();
+
+        response.wrap(segment);
+        response.setType(clientRequest.getCType());
+        response.setClientId(clientRequest.getClientId().getClientId());
+        response.setTickerId(clientRequest.getTickerId().getTickerId());
+        response.setSide(clientRequest.getSide());
+        response.setPrice(clientRequest.getPrice().getPrice());
+        response.setQty(clientRequest.getQty().getQty());
+
+        while(true) {
+            int idx = clientRequestLFQueue.getClientRequests().getNextWriteIndex();
+            if (Objects.isNull(clientRequestLFQueue.getClientRequests().getElement(idx))) {
+                clientRequestLFQueue.getClientRequests().setElement(idx, new MEClientRequest(arena, segment));
+                clientRequestLFQueue.getClientRequests().updateWriteIndex();
+                break;
+            }
+        }
+    }
+
+    public static ArrayList<ClientRequest> readFromCsvAndBuildTestData() {
+        String fileName = "testDataLobster.csv";
+        ArrayList<ClientRequest> requests = new ArrayList<>();
+        try {
+            FileReader fileReader = new FileReader(fileName);
+            CSVReader csvReader = new CSVReader(fileReader);
+            String[] nextRecord;
+
+            int orderId = 0;
+            nextRecord = csvReader.readNext();
+            boolean c = false;
+            while((nextRecord = csvReader.readNext()) != null) {
+                orderId += 1;
+                c = !c;
+                int quantity = Integer.parseInt(nextRecord[3]);
+                int price = Integer.parseInt(nextRecord[4]);
+                int side = Integer.parseInt(nextRecord[5]);
+                requests.add(new ClientRequest(
+                        ClientRequestType.NEW,
+                        new ClientId((c ? 1 : 2)),
+                        new TickerId(1),
+                        new OrderId(orderId),
+                        side == 1 ? Side.BUY : Side.SELL,
+                        new Price(price),
+                        new Qty(quantity)
+                ));
+                if (orderId >= 50000) {
+                    break;
+                }
+            }
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+        return requests;
+    }
+
+    public static ArrayList<ClientRequest> buildTestData() {
         int[][] data = new int[][]{
-                {1, 1, 21, 2238100, 1},
-                {1, 2, 100, 2238000, -1},
-                {1, 3, 50, 2239900, -1},
-                {1, 4, 100, 2240000, -1},
-                {1, 5, 100, 2240000, -1},
-                {1, 6, 100, 2240000, -1},
-                {1, 7, 100, 2239500, -1},
-                {1, 8, 75, 2239500, -1},
-                {1, 9, 100, 2238400, 1},
-                {1, 10, 100, 2238400, 1},
-                {1, 11, 100, 2238600, -1},
-                {3, 12, 100, 2238400, 1},
-                {1, 13, 100, 2238900, 1},
-                {1, 14, 100, 2242000, -1},
-                {3, 15, 100, 2242000, -1},
-                {1, 16, 100, 2241600, -1},
-                {3, 17, 100, 2241600, -1},
-                {1, 18, 100, 2241300, -1},
-                {1, 19, 1100, 2241000, -1},
-                {1, 20, 100, 2241000, -1},
-                {3, 21, 100, 2241000, -1},
-                {1, 22, 100, 2240800, -1},
-                {1, 23, 220, 2240800, -1},
-                {3, 24, 220, 2240800, -1},
-                {1, 25, 220, 2240800, -1},
-                {3, 26, 220, 2240800, -1},
+                {1, 1, 21, 7000, 1},
+                {2, 2, 100, 6900, -1},
+                {1, 3, 50, 6920, -1},
+                {2, 4, 100, 6921, 1},
+                {1, 5, 100, 6935, -1},
+                {2, 6, 100, 6885, -1},
+                {1, 7, 100, 6970, -1},
+                {2, 8, 75, 6990, -1},
+                {1, 9, 100, 6880, 1},
+                {2, 10, 100, 6950, 1},
+                {1, 11, 100, 7000, -1},
+                {2, 12, 100, 6900, 1},
+                {1, 13, 100, 6915, 1},
+                {2, 14, 100, 7020, -1},
+                {1, 15, 100, 7030, -1},
+                {2, 16, 100, 7000, -1},
+                {1, 17, 100, 7100, -1},
+                {2, 18, 100, 6900, -1},
+                {1, 19, 1100, 6985, -1},
+                {2, 20, 100, 7000, 1},
+                {1, 21, 100, 6995, -1},
+                {2, 22, 100, 6800, 1},
+                {1, 23, 220, 6700, -1},
+                {2, 24, 220, 7200, 1},
+                {1, 25, 220, 7000, 1},
+                {2, 26, 220, 6980, 1},
         };
-        ArrayList<MEClientRequest> requests = new ArrayList<>();
+        ArrayList<ClientRequest> requests = new ArrayList<>();
 
         for (int[] datum : data) {
-            requests.add(new MEClientRequest(
+            requests.add(new ClientRequest(
                     ClientRequestType.NEW,
-                    new ClientId(1),
+                    new ClientId(datum[0]),
                     new TickerId(1),
                     new OrderId(datum[1]),
                     datum[4] == 1 ? Side.BUY : Side.SELL,

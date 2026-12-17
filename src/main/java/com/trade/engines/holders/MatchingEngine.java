@@ -1,10 +1,13 @@
 package com.trade.engines.holders;
 
+import com.trade.engines.flyweights.ClientRequestFlyweight;
+import com.trade.engines.flyweights.ClientResponseFlyweight;
 import com.trade.engines.types.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.lang.foreign.Arena;
 import java.util.Objects;
 
 @Data
@@ -28,7 +31,7 @@ public class MatchingEngine implements Runnable {
         this.incomingRequests = incomingRequests;
         this.outgoingOgwResponses = outgoingOgwResponses;
         this.outgoingMDUpdates = outgoingMDUpdates;
-        for (int i = 0; i < Constants.ME_MAX_TICKERS; i++) {
+        for (int i = 0; i < Constants.ME_MAX_TICKERS + 1; i++) {
             this.tickerOrderBook.set(i, new MEOrderBook(this));
         }
     }
@@ -43,57 +46,79 @@ public class MatchingEngine implements Runnable {
 
     @Override
     public void run() {
-        while(this.run) {
-            MEClientRequest clientRequest = this.incomingRequests.getClientRequests().getNextToRead();
-            if (Objects.nonNull(clientRequest)) {
-                this.processClientRequest(clientRequest);
-                this.incomingRequests.getClientRequests().updateReadIndex();
+        try {
+            while (this.run) {
+                int idx = this.incomingRequests.getClientRequests().getNextReadIndex();
+                MEClientRequest clientRequest = this.incomingRequests.getClientRequests().getElement(idx);
+                if (Objects.nonNull(clientRequest)) {
+                    this.processClientRequest(clientRequest);
+                    this.incomingRequests.getClientRequests().setElement(idx, null);
+                    this.incomingRequests.getClientRequests().updateReadIndex();
+                }
             }
-            try {
-                Thread.sleep(1000);
-                System.out.println("Slept for 1 second In Matching Engine!");
-            } catch (InterruptedException ex) {
-                // do nothing
-                System.out.println(ex.toString());;
-            }
+        } catch (Exception e) {
+            System.exit(1);
         }
     }
 
     public void processClientRequest(MEClientRequest clientRequest) {
-        MEOrderBook orderBook = this.tickerOrderBook.get(clientRequest.getTickerId().getTickerId());
-        switch(clientRequest.getCType()) {
-            case NEW:
-                orderBook.add(
-                        clientRequest.getClientId(),
-                        clientRequest.getOrderId(),
-                        clientRequest.getTickerId(),
-                        clientRequest.getSide(),
-                        clientRequest.getPrice(),
-                        clientRequest.getQty()
-                );
-                break;
+        try (Arena arenaToDestruct = clientRequest.getArena()) {
+            ClientRequestFlyweight reader = new ClientRequestFlyweight();
+            reader.wrap(clientRequest.getSegment());
+            ClientRequestType cType = reader.getType();
+            int clientId = reader.getClientId();
+            int orderId = reader.getOrderId();
+            int tickerId = reader.getTickerId();
+            Side side = reader.getSide();
+            int price = reader.getPrice();
+            long qty = reader.getQty();
+            MEOrderBook orderBook = this.tickerOrderBook.get(tickerId);
+            switch (cType) {
+                case NEW:
+                    orderBook.add(
+                            new ClientId(clientId),
+                            new OrderId(orderId),
+                            new TickerId(tickerId),
+                            side,
+                            new Price(price),
+                            new Qty(qty)
+                    );
+                    break;
 
-            case CANCEL:
-                orderBook.cancel(
-                        clientRequest.getClientId(),
-                        clientRequest.getOrderId(),
-                        clientRequest.getTickerId()
-                );
-                break;
+                case CANCEL:
+                    orderBook.cancel(
+                            new ClientId(clientId),
+                            new OrderId(orderId),
+                            new TickerId(tickerId)
+                    );
+                    break;
 
-            default: {
-                throw new RuntimeException("Received Invalid Client Request Type");
+                default: {
+                    throw new RuntimeException("Received Invalid Client Request Type");
+                }
             }
         }
     }
 
     public void sendClientResponse(final MEClientResponse clientResponse) {
-        this.outgoingOgwResponses.getClientResponses().setNextWriteIndex(clientResponse);
-        this.outgoingOgwResponses.getClientResponses().updateWriteIndex();
+        while(true) {
+            int idx = this.outgoingOgwResponses.getClientResponses().getNextWriteIndex();
+            if (Objects.isNull(this.outgoingOgwResponses.getClientResponses().getElement(idx))) {
+                this.outgoingOgwResponses.getClientResponses().setElement(idx, clientResponse);
+                this.outgoingOgwResponses.getClientResponses().updateWriteIndex();
+                break;
+            }
+        }
     }
 
     public void sendMarketUpdate(final MEMarketUpdate marketUpdate) {
-        this.outgoingMDUpdates.getMarketUpdates().setNextWriteIndex(marketUpdate);
-        this.outgoingMDUpdates.getMarketUpdates().updateWriteIndex();
+        while(true) {
+            int idx = this.outgoingMDUpdates.getMarketUpdates().getNextWriteIndex();
+            if (Objects.isNull(this.outgoingMDUpdates.getMarketUpdates().getElement(idx))) {
+                this.outgoingMDUpdates.getMarketUpdates().setElement(idx, marketUpdate);
+                this.outgoingMDUpdates.getMarketUpdates().updateWriteIndex();
+                break;
+            }
+        }
     }
 }

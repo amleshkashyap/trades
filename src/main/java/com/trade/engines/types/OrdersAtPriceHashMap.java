@@ -8,7 +8,7 @@ public class OrdersAtPriceHashMap {
     private MEOrdersAtPrice[] ordersAtPrice;
 
     public OrdersAtPriceHashMap() {
-        this.ordersAtPrice = new MEOrdersAtPrice[Constants.ME_MAX_PRICE_LEVELS];
+        this.ordersAtPrice = new MEOrdersAtPrice[Constants.ME_MAX_PRICE_LEVELS + 1];
     }
 
     public MEOrdersAtPrice get(int idx) {
