@@ -16,9 +16,9 @@ import java.util.Objects;
 public class Engine {
 
     public static void main(String[] args) {
-        ClientRequestLFQueue clientRequestLFQueue = new ClientRequestLFQueue(2);
-        ClientResponseLFQueue clientResponseLFQueue = new ClientResponseLFQueue(2);
-        MarketUpdateLFQueue marketUpdateLFQueue = new MarketUpdateLFQueue(2);
+        ClientRequestLFQueue clientRequestLFQueue = new ClientRequestLFQueue(20);
+        ClientResponseLFQueue clientResponseLFQueue = new ClientResponseLFQueue(20);
+        MarketUpdateLFQueue marketUpdateLFQueue = new MarketUpdateLFQueue(20);
 
         MatchingEngine matchingEngine = new MatchingEngine(
                 clientRequestLFQueue,
